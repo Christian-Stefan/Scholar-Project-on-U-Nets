@@ -21,7 +21,8 @@ def validate(model, loader, criterion, device, num_classes):
         logits = model(images)
         total_loss += criterion(logits, masks).item() * images.size(0)
         n += images.size(0)
-        metric.update(logits, masks)
+         # Functional BUG 2 -->vvv<--
+        metric.update(logits.argmax(dim=1), masks)
     results = metric.compute()
     results["loss"] = total_loss / n
     return results
