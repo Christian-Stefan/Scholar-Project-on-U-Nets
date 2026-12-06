@@ -25,8 +25,8 @@ class UNet(nn.Module):
             nn.Sequential(nn.MaxPool2d(2), conv_block(widths[i], widths[i + 1], dropout if i == depth - 1 else 0.0))
             for i in range(depth)
         )
-        self.up = nn.ModuleList(
-            nn.ConvTranspose2d(widths[i + 1], widths[i + 1], kernel_size=2, stride=2) for i in reversed(range(depth))
+        self.up = nn.ModuleList(# Functional BUG 1 -->vvv<--
+            nn.ConvTranspose2d(widths[i + 1], widths[i], kernel_size=2, stride=2) for i in reversed(range(depth))
         )
         self.dec = nn.ModuleList(conv_block(2 * widths[i], widths[i]) for i in reversed(range(depth)))
         self.head = nn.Conv2d(widths[0], num_classes, kernel_size=1)
