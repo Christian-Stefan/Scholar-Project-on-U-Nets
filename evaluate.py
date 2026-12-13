@@ -100,6 +100,7 @@ def main():
         for image, target in loader:
             logits = model(image.to(device))
             logits = F.interpolate(logits, size=target.shape[-2:], mode="bilinear", align_corners=False)
+            # BUG 2
             metric.update(logits.argmax(dim=1).cpu(), target)
     res = metric.compute()
 

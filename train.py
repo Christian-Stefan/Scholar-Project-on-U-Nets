@@ -10,6 +10,7 @@ from data import build_loaders
 from model import build_model
 from runlog import RunLogger, append_ledger
 from utils import SegmentationMetric, count_macs, count_params, get_device, peak_memory_mb, seed_everything
+import copy
 
 
 def validate(model, loader, criterion, device, num_classes):
@@ -86,7 +87,8 @@ def main():
 
         if val["miou"] > best_miou:
             best_miou, best_epoch = val["miou"], epoch
-            best_state = model.state_dict()
+            # Performance BUG 2 -> overwrites of best model parameter happens at memory address level due to lazy saving
+            best_state = copy.deepcopy(model.state_dict())
 
         train_loss = running_loss / seen
         logger.log({

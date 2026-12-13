@@ -38,8 +38,8 @@ class SegmentationMetric:
 
     def compute(self):
         cm = self.confusion.double()
-        inter = cm.diag()
-        union = cm.sum(0) + cm.sum(1)
+        inter = cm.diag()# Development Bug 2 -vvv- 
+        union = cm.sum(0) + cm.sum(1) - inter 
         iou = inter / union.clamp(min=1)
         out = {"miou": iou.mean().item(), "pixel_acc": (inter.sum() / cm.sum().clamp(min=1)).item()}
         for name, value in zip(CLASS_NAMES, iou.tolist()):
@@ -53,7 +53,6 @@ def count_params(model):
 
 def count_macs(model, input_size):
     macs = 0
-
     def hook(module, inputs, output):
         nonlocal macs
         if isinstance(module, nn.Linear):
