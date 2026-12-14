@@ -30,7 +30,8 @@ def train_val_split(names, val_every):
 
 def mask_to_tensor(mask):
     mask = torch.from_numpy(np.array(mask, dtype=np.int64)) - 1
-    mask[mask == 2] = 1
+    # Performance BUG 4 
+    # mask[mask == 2] = 1
     return mask
 
 
@@ -60,8 +61,10 @@ class PetsSegmentation(Dataset):
             mask = TF.resized_crop(mask, i, j, h, w, [s, s])
             if random.random() < 0.5:
                 img = TF.hflip(img)
-            if random.random() < 0.5:
                 mask = TF.hflip(mask)
+            # Performance BUG 5
+            # if random.random() < 0.5:
+                # mask = TF.hflip(mask)
             img = self.jitter(img)
         else:
             img = TF.resize(img, [s, s], interpolation=InterpolationMode.BILINEAR, antialias=True)

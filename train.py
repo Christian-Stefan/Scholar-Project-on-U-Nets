@@ -75,7 +75,8 @@ def main():
             optimizer.zero_grad()
             loss.backward()
             optimizer.step()
-            scheduler.step()
+            # Performance BUG 3 -> This step is meant to unfold EPOCH-wise and only after train&validation passess occured;
+            # scheduler.step()
             running_loss += loss.item() * images.size(0)
             seen += images.size(0)
         lr = optimizer.param_groups[0]["lr"]
@@ -89,6 +90,8 @@ def main():
             best_miou, best_epoch = val["miou"], epoch
             # Performance BUG 2 -> overwrites of best model parameter happens at memory address level due to lazy saving
             best_state = copy.deepcopy(model.state_dict())
+        
+        scheduler.step()
 
         train_loss = running_loss / seen
         logger.log({
