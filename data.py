@@ -80,7 +80,8 @@ def build_loaders(cfg):
     train_set = PetsSegmentation(cfg.data_root, train_names, cfg.image_size, train=True)
     val_set = PetsSegmentation(cfg.data_root, val_names, cfg.image_size, train=False)
     workers = cfg.num_workers
-    train_loader = DataLoader(train_set, batch_size=cfg.batch_size, shuffle=False, drop_last=True,
+                                                  # Performance BUG 7 - vvv -
+    train_loader = DataLoader(train_set, batch_size=cfg.batch_size, shuffle=True, drop_last=True,
                               num_workers=workers, persistent_workers=workers > 0)
     val_loader = DataLoader(val_set, batch_size=cfg.batch_size, shuffle=False,
                             num_workers=workers, persistent_workers=workers > 0)

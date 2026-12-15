@@ -65,8 +65,10 @@ def main():
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=cfg.epochs)
 
     best_miou, best_state, best_epoch = -1.0, None, -1
-    model.train()
+    # Performance BUG 8
+    # model.train()
     for epoch in range(cfg.epochs):
+        model.train()
         t0 = time.time()
         running_loss, seen = 0.0, 0
         for images, masks in train_loader:
