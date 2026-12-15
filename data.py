@@ -58,7 +58,8 @@ class PetsSegmentation(Dataset):
         if self.train:
             i, j, h, w = T.RandomResizedCrop.get_params(img, scale=(0.5, 1.0), ratio=(3 / 4, 4 / 3))
             img = TF.resized_crop(img, i, j, h, w, [s, s], interpolation=InterpolationMode.BILINEAR, antialias=True)
-            mask = TF.resized_crop(mask, i, j, h, w, [s, s])
+            # Performance BUG 6
+            mask = TF.resized_crop(mask, i, j, h, w, [s, s], interpolation=InterpolationMode.NEAREST_EXACT, antialias=True)
             if random.random() < 0.5:
                 img = TF.hflip(img)
                 mask = TF.hflip(mask)
@@ -68,7 +69,8 @@ class PetsSegmentation(Dataset):
             img = self.jitter(img)
         else:
             img = TF.resize(img, [s, s], interpolation=InterpolationMode.BILINEAR, antialias=True)
-            mask = TF.resize(mask, [s, s])
+            # Performance BUG 6
+            mask = TF.resize(mask, [s, s], interpolation=InterpolationMode.NEAREST_EXACT, antialias=True)
         img = TF.normalize(TF.to_tensor(img), MEAN, STD)
         return img, mask_to_tensor(mask)
 
