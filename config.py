@@ -3,10 +3,10 @@ from dataclasses import dataclass, fields
 @dataclass
 class Config:
     data_root: str = "data"
-    image_size: int = 64
+    image_size: int = 96
     val_every: int = 10
     num_classes: int = 3
-    num_workers: int = 2
+    num_workers: int = 8
     base_width: int = 8
     depth: int = 3
     dropout: float = 0.1

@@ -10,8 +10,10 @@ from data import build_loaders
 from model import build_model
 from runlog import RunLogger, append_ledger
 from utils import SegmentationMetric, count_macs, count_params, get_device, peak_memory_mb, seed_everything
+import copy
 
-
+# Performance Bug - 10
+@torch.no_grad()
 def validate(model, loader, criterion, device, num_classes):
     model.eval()
     metric = SegmentationMetric(num_classes)
@@ -64,8 +66,10 @@ def main():
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=cfg.epochs)
 
     best_miou, best_state, best_epoch = -1.0, None, -1
-    model.train()
+    # Performance BUG 8
+    # model.train()
     for epoch in range(cfg.epochs):
+        model.train()
         t0 = time.time()
         running_loss, seen = 0.0, 0
         for images, masks in train_loader:
@@ -74,7 +78,8 @@ def main():
             optimizer.zero_grad()
             loss.backward()
             optimizer.step()
-            scheduler.step()
+            # Performance BUG 3 -> This step is meant to unfold EPOCH-wise and only after train&validation passess occured;
+            # scheduler.step()
             running_loss += loss.item() * images.size(0)
             seen += images.size(0)
         lr = optimizer.param_groups[0]["lr"]
@@ -86,7 +91,10 @@ def main():
 
         if val["miou"] > best_miou:
             best_miou, best_epoch = val["miou"], epoch
-            best_state = model.state_dict()
+            # Performance BUG 2 -> overwrites of best model parameter happens at memory address level due to lazy saving
+            best_state = copy.deepcopy(model.state_dict())
+        
+        scheduler.step()
 
         train_loss = running_loss / seen
         logger.log({

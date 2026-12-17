@@ -39,7 +39,7 @@ class UNet(nn.Module):
             x = down(x)
         for up, dec in zip(self.up, self.dec):
             x = dec(torch.cat([up(x), skips.pop()], dim=1))
-        return self.head(x).softmax(dim=1)
+        return self.head(x) # Performance BUG 1 -> formerly assembled as .softmax(dim=1)
 
 
 def build_model(cfg):
