@@ -12,7 +12,8 @@ from runlog import RunLogger, append_ledger
 from utils import SegmentationMetric, count_macs, count_params, get_device, peak_memory_mb, seed_everything
 import copy
 
-
+# Performance Bug - 10
+@torch.no_grad()
 def validate(model, loader, criterion, device, num_classes):
     model.eval()
     metric = SegmentationMetric(num_classes)

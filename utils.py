@@ -14,7 +14,8 @@ def seed_everything(seed):
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
-    torch.set_num_threads(1)
+    # Performance BUG 9
+    # torch.set_num_threads(1)
 
 
 def get_device(name="auto"):
