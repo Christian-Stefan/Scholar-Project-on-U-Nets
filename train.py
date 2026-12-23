@@ -12,8 +12,14 @@ from runlog import RunLogger, append_ledger
 from utils import SegmentationMetric, count_macs, count_params, get_device, peak_memory_mb, seed_everything
 import copy
 
+performance_bug_2:bool = True
+functional_bug_2:bool = False
+performance_bug_3:bool = True
+performance_bug_8:bool = True
+performance_bug_10:bool = True
+
 # Performance Bug - 10
-@torch.no_grad()
+@(torch.no_grad() if not performance_bug_10 else (lambda f: f))
 def validate(model, loader, criterion, device, num_classes):
     model.eval()
     metric = SegmentationMetric(num_classes)
@@ -24,7 +30,10 @@ def validate(model, loader, criterion, device, num_classes):
         total_loss += criterion(logits, masks).item() * images.size(0)
         n += images.size(0)
          # Functional BUG 2 -->vvv<--
-        metric.update(logits.argmax(dim=1), masks)
+        if functional_bug_2:
+            metric.update(logits, masks)
+        else:
+            metric.update(logits.argmax(dim=1), masks)
     results = metric.compute()
     results["loss"] = total_loss / n
     return results
@@ -67,9 +76,11 @@ def main():
 
     best_miou, best_state, best_epoch = -1.0, None, -1
     # Performance BUG 8
-    # model.train()
-    for epoch in range(cfg.epochs):
+    if performance_bug_8:
         model.train()
+    for epoch in range(cfg.epochs):
+        if performance_bug_8 is False:
+            model.train()
         t0 = time.time()
         running_loss, seen = 0.0, 0
         for images, masks in train_loader:
@@ -79,7 +90,8 @@ def main():
             loss.backward()
             optimizer.step()
             # Performance BUG 3 -> This step is meant to unfold EPOCH-wise and only after train&validation passess occured;
-            # scheduler.step()
+            if performance_bug_3:
+                scheduler.step()
             running_loss += loss.item() * images.size(0)
             seen += images.size(0)
         lr = optimizer.param_groups[0]["lr"]
@@ -92,9 +104,13 @@ def main():
         if val["miou"] > best_miou:
             best_miou, best_epoch = val["miou"], epoch
             # Performance BUG 2 -> overwrites of best model parameter happens at memory address level due to lazy saving
-            best_state = copy.deepcopy(model.state_dict())
-        
-        scheduler.step()
+            if performance_bug_2:
+                best_state = model.state_dict()
+            else:
+                best_state = copy.deepcopy(model.state_dict())
+
+        if performance_bug_3 is False:
+            scheduler.step()
 
         train_loss = running_loss / seen
         logger.log({

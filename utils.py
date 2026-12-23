@@ -9,6 +9,7 @@ torch.backends.nnpack.set_flags(False)
 
 CLASS_NAMES = ("pet", "background", "border")
 
+performance_bug_2:bool = True
 
 def seed_everything(seed):
     random.seed(seed)
@@ -40,7 +41,10 @@ class SegmentationMetric:
     def compute(self):
         cm = self.confusion.double()
         inter = cm.diag()# Development Bug 2 -vvv- 
-        union = cm.sum(0) + cm.sum(1) - inter 
+        if performance_bug_2:
+            union = cm.sum(0) + cm.sum(1)
+        else:
+            union = cm.sum(0) + cm.sum(1) - inter 
         iou = inter / union.clamp(min=1)
         out = {"miou": iou.mean().item(), "pixel_acc": (inter.sum() / cm.sum().clamp(min=1)).item()}
         for name, value in zip(CLASS_NAMES, iou.tolist()):

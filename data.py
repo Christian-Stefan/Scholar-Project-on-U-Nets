@@ -12,6 +12,11 @@ from torchvision.transforms import functional as TF
 MEAN = (0.485, 0.456, 0.406)
 STD = (0.229, 0.224, 0.225)
 
+# Boolean flags enabling bug reproduction when set to true 
+bug_4:bool = True
+bug_5:bool = True
+bug_6:bool = True
+bug_7:bool = True
 
 def pets_dir(root):
     return os.path.join(root, "oxford-iiit-pet")
@@ -31,7 +36,9 @@ def train_val_split(names, val_every):
 def mask_to_tensor(mask):
     mask = torch.from_numpy(np.array(mask, dtype=np.int64)) - 1
     # Performance BUG 4 
-    # mask[mask == 2] = 1
+    if bug_4:
+        mask[mask == 2] = 1
+    else: pass
     return mask
 
 
@@ -59,18 +66,28 @@ class PetsSegmentation(Dataset):
             i, j, h, w = T.RandomResizedCrop.get_params(img, scale=(0.5, 1.0), ratio=(3 / 4, 4 / 3))
             img = TF.resized_crop(img, i, j, h, w, [s, s], interpolation=InterpolationMode.BILINEAR, antialias=True)
             # Performance BUG 6
-            mask = TF.resized_crop(mask, i, j, h, w, [s, s], interpolation=InterpolationMode.NEAREST_EXACT, antialias=True)
-            if random.random() < 0.5:
-                img = TF.hflip(img)
-                mask = TF.hflip(mask)
+            if bug_6:
+                mask = TF.resized_crop(mask, i, j, h, w, [s, s])
+            else:
+                mask = TF.resized_crop(mask, i, j, h, w, [s, s], interpolation=InterpolationMode.NEAREST_EXACT, antialias=True)
             # Performance BUG 5
-            # if random.random() < 0.5:
-                # mask = TF.hflip(mask)
+            if bug_5:
+                if random.random() < 0.5:
+                   img = TF.hflip(img)
+                if random.random() < 0.5:
+                    mask = TF.hflip(mask) 
+            else:
+                if random.random() < 0.5:
+                    img = TF.hflip(img)
+                    mask = TF.hflip(mask)
             img = self.jitter(img)
         else:
             img = TF.resize(img, [s, s], interpolation=InterpolationMode.BILINEAR, antialias=True)
             # Performance BUG 6
-            mask = TF.resize(mask, [s, s], interpolation=InterpolationMode.NEAREST_EXACT, antialias=True)
+            if bug_6:
+                mask = TF.resize(mask, [s, s])
+            else: 
+                mask = TF.resize(mask, [s, s], interpolation=InterpolationMode.NEAREST_EXACT, antialias=True)
         img = TF.normalize(TF.to_tensor(img), MEAN, STD)
         return img, mask_to_tensor(mask)
 
@@ -80,8 +97,8 @@ def build_loaders(cfg):
     train_set = PetsSegmentation(cfg.data_root, train_names, cfg.image_size, train=True)
     val_set = PetsSegmentation(cfg.data_root, val_names, cfg.image_size, train=False)
     workers = cfg.num_workers
-                                                  # Performance BUG 7 - vvv -
-    train_loader = DataLoader(train_set, batch_size=cfg.batch_size, shuffle=True, drop_last=True,
+                                                       # Performance BUG 7 - vvv - 
+    train_loader = DataLoader(train_set, batch_size=cfg.batch_size, shuffle= bug_7 is False, drop_last=True,
                               num_workers=workers, persistent_workers=workers > 0)
     val_loader = DataLoader(val_set, batch_size=cfg.batch_size, shuffle=False,
                             num_workers=workers, persistent_workers=workers > 0)

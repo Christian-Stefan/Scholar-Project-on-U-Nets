@@ -1,6 +1,8 @@
 import torch
 from torch import nn
 
+functional_bug1:bool = False
+performance_bug1:bool = True
 
 def conv_block(c_in, c_out, dropout=0.0):
     layers = [
@@ -39,6 +41,8 @@ class UNet(nn.Module):
             x = down(x)
         for up, dec in zip(self.up, self.dec):
             x = dec(torch.cat([up(x), skips.pop()], dim=1))
+        if performance_bug1:
+            self.head(x).softmax(dim=1)
         return self.head(x) # Performance BUG 1 -> formerly assembled as .softmax(dim=1)
 
 
